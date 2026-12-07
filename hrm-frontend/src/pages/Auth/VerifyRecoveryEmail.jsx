@@ -1,0 +1,89 @@
+import { useState, useEffect } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
+import AuthLayout from '../../components/auth/AuthLayout';
+import { ROUTES } from '../../constants/routes';
+import { verifyRecoveryEmail } from '../../services/adminRecoveryService';
+
+export default function VerifyRecoveryEmail() {
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get('token') || '';
+
+  const [verifying, setVerifying] = useState(true);
+  const [success, setSuccess] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    if (!token) {
+      setVerifying(false);
+      setSuccess(false);
+      setErrorMessage('Missing verification token. Please check your verification link.');
+      return;
+    }
+
+    const processVerification = async () => {
+      setVerifying(true);
+      setErrorMessage('');
+      try {
+        await verifyRecoveryEmail({ token });
+        setSuccess(true);
+      } catch (err) {
+        setSuccess(false);
+        setErrorMessage(err.response?.data?.message || 'Invalid, expired, or already used verification token.');
+      } finally {
+        setVerifying(false);
+      }
+    };
+
+    processVerification();
+  }, [token]);
+
+  return (
+    <AuthLayout>
+      <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+        <h2 style={{ fontSize: '26px', lineHeight: '34px', fontWeight: 700, color: '#12345A', letterSpacing: '-0.025em', fontFamily: '"Plus Jakarta Sans", sans-serif' }}>
+          Recovery Email Verification
+        </h2>
+      </div>
+
+      {verifying ? (
+        <div style={{ padding: '2rem', textAlign: 'center', color: '#64748B' }}>
+          Verifying your recovery email address...
+        </div>
+      ) : success ? (
+        <div style={{ textAlign: 'center', padding: '1.5rem', backgroundColor: '#E6F6F5', border: '1px solid #0FA6A6', borderRadius: '0.5rem', marginBottom: '1.5rem' }}>
+          <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>✅</div>
+          <h3 style={{ color: '#12345A', fontSize: '18px', fontWeight: 600, marginBottom: '0.5rem' }}>
+            Recovery Email Verified!
+          </h3>
+          <p style={{ color: '#18324B', fontSize: '14px', lineHeight: '1.5', marginBottom: '1.5rem' }}>
+            Your admin recovery email has been verified successfully. You can now use this email to receive password recovery links.
+          </p>
+          <Link
+            to={ROUTES.LOGIN}
+            className="auth-submit"
+            style={{ display: 'inline-flex', width: 'auto', padding: '0 1.5rem', textDecoration: 'none' }}
+          >
+            Go to Sign In
+          </Link>
+        </div>
+      ) : (
+        <div style={{ textAlign: 'center', padding: '1.5rem', backgroundColor: '#FEF2F2', border: '1px solid #FCA5A5', borderRadius: '0.5rem', marginBottom: '1.5rem' }}>
+          <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>⚠️</div>
+          <h3 style={{ color: '#B91C1C', fontSize: '18px', fontWeight: 600, marginBottom: '0.5rem' }}>
+            Verification Failed
+          </h3>
+          <p style={{ color: '#991B1B', fontSize: '14px', lineHeight: '1.5', marginBottom: '1.5rem' }}>
+            {errorMessage}
+          </p>
+          <Link
+            to={ROUTES.LOGIN}
+            className="auth-link"
+            style={{ fontSize: '14px', textDecoration: 'none' }}
+          >
+            ← Back to Sign In
+          </Link>
+        </div>
+      )}
+    </AuthLayout>
+  );
+}
